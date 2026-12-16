@@ -40,6 +40,10 @@ Ask in plain words:
 
 Maths is drawn by hand: fractions, sums and integrals with bounds, limits, roots, powers and indices, intervals `[0, 1[`, ℝ ℕ, ∀ ∃ ∈ ⊂ ∩ ∪ ∅, and Greek letters. French accents are drawn on the writer's own letters.
 
+Tables (Markdown syntax), function plots and Bode plots are drawn freehand too, from [examples/diagrams.md](examples/diagrams.md):
+
+![Freehand table and Bode plot](docs/diagrams-notebook.jpg)
+
 ## Install
 
 - **Claude (claude.ai or desktop):** download the zip from [Releases](../../releases), then go to **Settings → Capabilities → Skills → Upload skill**.
@@ -47,7 +51,7 @@ Maths is drawn by hand: fractions, sums and integrals with bounds, limits, roots
   ```bash
   git clone https://github.com/yahyaraissouni/text-to-handwritten-notes-skill ~/.claude/skills/text-to-handwritten-notes
   ```
-- **ChatGPT:** upload the same zip if your ChatGPT has Skills. If it doesn't, create a custom GPT: paste `SKILL.md` into *Instructions*, upload `scripts/handnotes.py`, `fonts/` and `hands/` as *Knowledge*, and turn on *Code Interpreter*.
+- **ChatGPT:** upload the same zip if your ChatGPT has Skills. If it doesn't, create a custom GPT: paste `SKILL.md` into *Instructions*, upload `scripts/handnotes.py`, `scripts/sketch.py`, `fonts/` and `hands/` as *Knowledge*, and turn on *Code Interpreter*.
 - **Without an AI:**
   ```bash
   pip install pillow numpy
@@ -95,7 +99,8 @@ The page format (markup, maths) is described in [SKILL.md](SKILL.md).
 - [x] A handwriting learned from any photos of notes, with no template
 - [ ] Joined cursive between letters that were cut separately
 - [ ] Red and blue ink mixed like real notes (titles in red)
-- [ ] Hand-drawn tables and diagrams
+- [x] Hand-drawn tables, plots and Bode plots
+- [ ] Hand-drawn block diagrams and flowcharts
 
 ## Versions
 

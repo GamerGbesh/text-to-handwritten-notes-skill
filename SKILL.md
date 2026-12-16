@@ -51,6 +51,44 @@ Write decimals as the source does (`0,81` or `0.81`), and large numbers as `50\,
 
 Save the page as `notes.md`.
 
+**Tables, plots and Bode plots** are drawn freehand in the same ink, in place among the text. Do not draw them any other way (no matplotlib, no pasted image).
+
+A table is a normal Markdown table; cells take inline markup and `$...$`:
+
+```
+| $\omega$ (rad/s) | Mag (dB) |
+|---|---|
+| 2 | 13.98 |
+```
+
+A Bode plot is worked out from the transfer function, written as typed (needs `s`, numbers, `+ - * / ^` and brackets). It draws the straight-line magnitude with the corner frequencies marked, then the exact phase:
+
+````
+```bode
+tf: 100/((s+2)(s+10))
+```
+````
+
+Optional keys: `w: 0.1 1000` (range, whole decades), `show: asymptote|actual|both` (default asymptote), `corners: no`, `height: 6.4` (lines of paper), `grid: yes`.
+
+Any other graph is a `plot` block. It needs at least one of `curve`, `line`, `points` or `mark`, and each can be repeated:
+
+````
+```plot
+x: 0 5
+xlabel: t (s)
+ylabel: y(t)
+curve: 1 - exp(-x)
+line: (0,0) (1,1) (5,1)
+points: (1,0.6) (2,0.9)
+mark: (1, 0.632) 63.2%
+```
+````
+
+`curve` is a formula in `x` (`sin cos tan atan exp sqrt ln log abs pi e`; `log` is base 10). Optional keys: `y: lo hi`, `xstep`, `ystep`, `xscale: log`, `height: 6`, `grid: yes`.
+
+**Never add `grid: yes`, and never use `show: both` or `show: actual`, unless the user asks for it.** If a block is wrong the renderer stops with a `diagram: ...` message that says what to fix. Full example: `examples/diagrams.md`.
+
 ## Step 3: render
 
 ```bash
@@ -73,7 +111,7 @@ Use `-o notes.png` to get images (`notes-1.png`, `notes-2.png`, and so on) inste
 
 ## Step 4: check, then deliver
 
-Look at page 1 (render a PNG if you cannot view PDFs). Check that no line runs off the page or overlaps another, and that every number matches the source. Then give the file.
+Look at page 1 (render a PNG if you cannot view PDFs). Check that no line runs off the page or overlaps another, and that every number matches the source. For a plot, also check the start value, slopes and corners against the worked solution. Then give the file.
 
 ## Learning a handwriting from photos
 
@@ -93,7 +131,7 @@ This works from any pages the person already wrote. They do not need to fill any
 3. **Build:** `python scripts/handnotes.py build-hand hand-work hand-work/labels.json -o their-hand`
    This normalises sizes and ink strength, drops badly cut samples, and builds missing letters from the writer's own strokes (u from n, m from two n, w from two v, r, q). Accents (é è à ê ç ë) are drawn on their own plain letter. It prints the letters a font still stands in for.
 
-4. **Check one render.** Look at a page and zoom on any letter that looks broken or too faint. Find its samples in the `their-hand/glyphs` files listed in `their-hand/hand.json`, remove the bad label, and build again.
+4. **Check one render.** Look at a page and zoom on any letter that looks broken or too faint. Find its samples in the `their-hand/glyphs` files listed in `their-hand/hand.json`, remove the bad label, and build again. To drop one sample without rebuilding, add `"skip": true` to its entry in `hand.json`.
 
 Keep the `their-hand` folder: it is their handwriting. Offer to zip it so they can reuse it next time.
 

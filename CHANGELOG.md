@@ -2,6 +2,11 @@
 
 What changed in each version. Only the latest release is kept for download.
 
+## Unreleased
+- Freehand tables (Markdown syntax), `plot` and `bode` blocks, in `scripts/sketch.py`. No grid unless the block says `grid: yes`.
+- `"skip": true` on a glyph in `hand.json` leaves that sample out.
+- iPad style: decimal points and full stops no longer vanish with a learned handwriting.
+
 ## v0.2.7 (18 Nov 2026)
 [Code and examples at this version](../../tree/v0.2.7)
 - Default handwriting cleaned: 79 badly cut samples removed (an "e" with a stray dash, letters glued to a neighbour, leftover notebook lines, blobs). Words like "et", "Intervalles", "les", "Maths" now read cleanly.

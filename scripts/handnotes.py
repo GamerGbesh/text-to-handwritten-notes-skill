@@ -21,6 +21,8 @@ Notes markup (one idea per line):
     [ ] item / [x]     checkbox
     ---                hand-drawn separator
     (blank line)       skip a line
+    | a | b |          freehand table; a |---|---| row under the first makes it a header
+    ```bode / ```plot  freehand plot, see sketch.py and SKILL.md
 Inline:
     ==text==  highlighter      =={pink}text==  other colour (yellow green pink blue orange)
     **text**  bold             __text__  underline       ~~text~~  crossed out
@@ -42,6 +44,9 @@ import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import sketch  # noqa: E402
+
 FONT_DIRS = [HERE.parent / "fonts", HERE / "fonts", Path.cwd() / "fonts", Path.cwd()]
 FONTS = {
     "caveat": "Caveat.ttf",
@@ -220,6 +225,8 @@ class HandSource:
         self.xh_px = meta["xheight_px"]
         self.glyphs = {}
         for g in meta["glyphs"]:
+            if g.get("skip"):  # sample kept on disk but not used (reads as another character)
+                continue
             img = Image.open(self.dir / g["file"]).convert("L")
             self.glyphs.setdefault(g["char"], []).append((img, g["baseline"]))
         self.fallback = fallback
@@ -440,6 +447,8 @@ def PencilHandSource(hand):
                         g.save(f)
                     except OSError:
                         pass
+            if (np.asarray(g) > 100).sum() < 0.3 * (np.asarray(img) > 100).sum():  # a dot shrinks to nothing: keep it
+                g = img
             out.append((g, base))
         ph.glyphs[c] = out
     return ph
@@ -492,8 +501,30 @@ def parse_inline(text, base):
 
 def parse_blocks(src):
     blocks = []
-    for raw in src.splitlines():
+    lines = iter(src.splitlines())
+    for raw in lines:
         line = raw.rstrip()
+        fence = re.fullmatch(r"\s*```\s*(%s)\s*" % "|".join(sketch.KINDS), line)
+        if fence:
+            body = []
+            for ln in lines:
+                if ln.strip() == "```":
+                    break
+                body.append(ln)
+            else:
+                raise sketch.SketchError(f"```{fence.group(1)} block is never closed")
+            blocks.append({"kind": fence.group(1), "spec": sketch.parse_spec(body)})
+            continue
+        if re.fullmatch(r"\s*\|.*\|\s*", line):
+            cells = sketch.split_row(line)
+            if not blocks or blocks[-1]["kind"] != "table":
+                blocks.append({"kind": "table", "rows": [], "header": False})
+            t = blocks[-1]
+            if sketch.is_rule_row(cells):
+                t["header"] = t["header"] or len(t["rows"]) == 1
+            elif cells:
+                t["rows"].append(cells)
+            continue
         if not line.strip():
             blocks.append({"kind": "blank"})
             continue
@@ -1066,7 +1097,9 @@ class Page:
         return out
 
 
-class Renderer:
+class Renderer(sketch.SketchMixin):
+    parse_inline = staticmethod(parse_inline)
+
     def __init__(self, source, paper="grid", page="a4", size="medium", ink="black",
                  accent="blue", important="red", bullet="arrow", seed=None, mess=1.0, drift=0.0, pen="ballpoint"):
         self.src = source
@@ -1470,7 +1503,7 @@ class Renderer:
         indent_unit = self.line_h * 0.9
         first = True
         prev = None
-        for b in blocks:
+        for bi, b in enumerate(blocks):
             k = b["kind"]
             if not first:
                 self.next_line(2 if k in ("h1", "h2") and prev != "blank" else 1)
@@ -1479,6 +1512,9 @@ class Renderer:
                 first = False
                 continue
             first = False
+            after = next((c["kind"] for c in blocks[bi + 1:] if c["kind"] != "blank"), None)
+            if k in ("h1", "h2", "h3") and after in ("table",) + sketch.KINDS:
+                self.ensure_room(8)  # keep a heading with the diagram under it
             level = b.get("level", 0)
             x = self.margin_x + level * indent_unit
             st = {}
@@ -1502,6 +1538,13 @@ class Renderer:
                 y = self.base - xh * 0.5
                 self.draw_strokes(self.ink, [wobble_points((self.margin_x, y), (self.right, y + self.j(3)),
                                                            xh * 0.08, self.rng)], xh * 0.08)
+            elif k == "table":
+                if b["rows"]:
+                    self.table(b["rows"], b["header"])
+            elif k == "plot":
+                self.plot(b["spec"])
+            elif k == "bode":
+                self.bode(b["spec"])
             elif k == "bullet":
 
                 def pre(base, x=x, level=level):
@@ -2192,7 +2235,10 @@ def main(argv=None):
                       mess=max(a.mess, 1.35) if photo else (a.mess if a.mess_set else 0.5),  # tablet: tidy writing
                       drift=1.3 if photo else 0.0,
                       pen="ballpoint" if photo else "digital")
-        pages = rd.render(parse_blocks(text))
+        try:
+            pages = rd.render(parse_blocks(text))
+        except sketch.SketchError as e:
+            sys.exit(f"diagram: {e}")
         if photo:
             pages = [photoize(pg, rd.rng, rd.mm) for pg in pages]
         out = save_pages(pages, a.out)
