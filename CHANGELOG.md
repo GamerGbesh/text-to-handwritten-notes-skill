@@ -3,7 +3,8 @@
 What changed in each version. Only the latest release is kept for download.
 
 ## Unreleased
-- Freehand tables (Markdown syntax), `plot` and `bode` blocks, in `scripts/sketch.py`. No grid unless the block says `grid: yes`.
+- Hand-drawn tables (Markdown syntax) and diagrams: function plots, circles, polar, bar, histogram, pie, Bode, Nyquist, root locus, block diagrams, circuits and flowcharts (`scripts/sketch.py`, `scripts/diagrams.py`, syntax in `references/diagrams.md`).
+- Diagrams are freehand with ruled axes and no grid; `ruler: yes`, `grid: yes` and a colour per curve on request, `--ruler` for a whole document.
 - `--page large`: a taller, wider exercise-book sheet with a blank strip on top, same writing size as `a4`, no punch holes.
 - `--no-holes`: notebook photo without punch holes.
 - `"skip": true` on a glyph in `hand.json` leaves that sample out.

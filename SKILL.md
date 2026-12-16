@@ -51,17 +51,7 @@ Write decimals as the source does (`0,81` or `0.81`), and large numbers as `50\,
 
 Save the page as `notes.md`.
 
-**Tables, plots and Bode plots** are drawn freehand in the same ink, in place among the text. Do not draw them any other way (no matplotlib, no pasted image).
-
-A table is a normal Markdown table; cells take inline markup and `$...$`:
-
-```
-| $\omega$ (rad/s) | Mag (dB) |
-|---|---|
-| 2 | 13.98 |
-```
-
-A Bode plot is worked out from the transfer function, written as typed (needs `s`, numbers, `+ - * / ^` and brackets). It draws the straight-line magnitude with the corner frequencies marked, then the exact phase:
+**Tables and diagrams** are drawn by hand in the same ink, in place among the text: tables, function plots, circles, polar plots, bar charts, histograms, pie charts, Bode, Nyquist and root locus plots, block diagrams, circuits and flowcharts. Never draw them another way (no matplotlib, no pasted image). **Before writing any diagram, read `references/diagrams.md`** for the syntax. Blocks look like this:
 
 ````
 ```bode
@@ -69,25 +59,14 @@ tf: 100/((s+2)(s+10))
 ```
 ````
 
-Optional keys: `w: 0.1 1000` (range, whole decades), `show: asymptote|actual|both` (default asymptote), `corners: no`, `height: 6.4` (lines of paper), `grid: yes`.
+A table is a normal Markdown table. Every example is in `examples/diagrams-gallery.md`.
 
-Any other graph is a `plot` block. It needs at least one of `curve`, `line`, `points` or `mark`, and each can be repeated:
+Ruler, grid and colour are the user's choice:
 
-````
-```plot
-x: 0 5
-xlabel: t (s)
-ylabel: y(t)
-curve: 1 - exp(-x)
-line: (0,0) (1,1) (5,1)
-points: (1,0.6) (2,0.9)
-mark: (1, 0.632) 63.2%
-```
-````
-
-`curve` is a formula in `x` (`sin cos tan atan exp sqrt ln log abs pi e`; `log` is base 10). Optional keys: `y: lo hi`, `xstep`, `ystep`, `xscale: log`, `height: 6`, `grid: yes`.
-
-**Never add `grid: yes`, and never use `show: both` or `show: actual`, unless the user asks for it.** If a block is wrong the renderer stops with a `diagram: ...` message that says what to fix. Full example: `examples/diagrams.md`.
+- **Ruler.** The default is freehand. If the request has a diagram made of straight lines (table, block diagram, circuit, flowchart, bar chart, straight-line graph) and the user has not said which they want, ask once: *"Straight lines with a ruler, or freehand?"* If they do not answer or do not mind, use freehand. For a ruler, add `ruler: yes` to the block, or `--ruler` for the whole document, tables included. Curves are always freehand.
+- **Axes** are ruled whatever the choice. Use `axes: freehand` only if asked.
+- **Grid.** None by default. Add `grid: yes` only when the user asks for it.
+- **Colour.** One ink for the whole diagram, always, unless the user asks for colours. Name the curves instead (`curve: sin(x) | sin x`): they come out solid, dashed and long-dashed. If colours are asked for: `curve: {red} sin(x) | sin x`.
 
 ## Step 3: render
 
@@ -105,6 +84,7 @@ That gives the default: a notebook photo, squared paper, blue ink, default handw
 | `--font` | use a handwriting font instead: caveat, kalam, patrick, gochi, indie, playpen |
 | `--ink` | **blue** (notebook) or **black** (ipad), red, green, purple, pencil |
 | `--page` | **a4**, letter, large (taller and wider exercise-book sheet, same writing size), ipad, ipad-landscape |
+| `--ruler` | straight lines of tables and diagrams along a ruler (default: freehand) |
 | `--no-holes` | notebook photo without punch holes (`large` never has them) |
 | `--seed N` | the same page every time; change N for another take |
 
@@ -112,7 +92,7 @@ Use `-o notes.png` to get images (`notes-1.png`, `notes-2.png`, and so on) inste
 
 ## Step 4: check, then deliver
 
-Look at page 1 (render a PNG if you cannot view PDFs). Check that no line runs off the page or overlaps another, and that every number matches the source. For a plot, also check the start value, slopes and corners against the worked solution. Then give the file.
+Look at page 1 (render a PNG if you cannot view PDFs). Check that no line runs off the page or overlaps another, and that every number matches the source. For a diagram, also check its values, corner points, signs and labels against the source, and that no label covers a line. Then give the file.
 
 ## Learning a handwriting from photos
 

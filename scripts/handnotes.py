@@ -22,7 +22,8 @@ Notes markup (one idea per line):
     ---                hand-drawn separator
     (blank line)       skip a line
     | a | b |          freehand table; a |---|---| row under the first makes it a header
-    ```bode / ```plot  freehand plot, see sketch.py and SKILL.md
+    ```plot ```bode ```nyquist ```rootlocus ```polar ```bar ```histogram ```pie
+    ```block ```circuit ```flow   hand-drawn diagrams, see SKILL.md
 Inline:
     ==text==  highlighter      =={pink}text==  other colour (yellow green pink blue orange)
     **text**  bold             __text__  underline       ~~text~~  crossed out
@@ -45,6 +46,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import diagrams  # noqa: E402
 import sketch  # noqa: E402
 
 FONT_DIRS = [HERE.parent / "fonts", HERE / "fonts", Path.cwd() / "fonts", Path.cwd()]
@@ -505,7 +507,7 @@ def parse_blocks(src):
     lines = iter(src.splitlines())
     for raw in lines:
         line = raw.rstrip()
-        fence = re.fullmatch(r"\s*```\s*(%s)\s*" % "|".join(sketch.KINDS), line)
+        fence = re.fullmatch(r"\s*```\s*(%s)\s*" % "|".join(diagrams.KINDS), line)
         if fence:
             body = []
             for ln in lines:
@@ -1098,11 +1100,13 @@ class Page:
         return out
 
 
-class Renderer(sketch.SketchMixin):
+class Renderer(diagrams.DiagramMixin):
     parse_inline = staticmethod(parse_inline)
 
     def __init__(self, source, paper="grid", page="a4", size="medium", ink="black",
-                 accent="blue", important="red", bullet="arrow", seed=None, mess=1.0, drift=0.0, pen="ballpoint"):
+                 accent="blue", important="red", bullet="arrow", seed=None, mess=1.0, drift=0.0, pen="ballpoint", ruler=False):
+        self.ruler = self.ruled = ruler  # straight lines of tables and diagrams along a ruler
+        self.axes_ruled = True
         self.src = source
         self.rng = random.Random(seed)
         (self.W, self.H), width_mm = PAGES[page]
@@ -1523,9 +1527,9 @@ class Renderer(sketch.SketchMixin):
                 first = False
                 continue
             first = False
-            after = next((c["kind"] for c in blocks[bi + 1:] if c["kind"] != "blank"), None)
-            if k in ("h1", "h2", "h3") and after in ("table",) + sketch.KINDS:
-                self.ensure_room(8)  # keep a heading with the diagram under it
+            if k in ("h1", "h2", "h3"):  # keep a heading with the diagram under it
+                after = next((c["kind"] for c in blocks[bi + 1:] if c["kind"] != "blank"), None)
+                self.ensure_room(diagrams.KEEP.get(after, 1))
             level = b.get("level", 0)
             x = self.margin_x + level * indent_unit
             st = {}
@@ -1552,10 +1556,8 @@ class Renderer(sketch.SketchMixin):
             elif k == "table":
                 if b["rows"]:
                     self.table(b["rows"], b["header"])
-            elif k == "plot":
-                self.plot(b["spec"])
-            elif k == "bode":
-                self.bode(b["spec"])
+            elif k in diagrams.KINDS:
+                self.diagram(k, b["spec"])
             elif k == "bullet":
 
                 def pre(base, x=x, level=level):
@@ -2202,6 +2204,7 @@ def main(argv=None):
     r.add_argument("--bullet", default="arrow", choices=["arrow", "dot", "dash"])
     r.add_argument("--size", default="medium", choices=list(SIZES))
     r.add_argument("--mess", type=float, default=None, help="0.5 neat ... 1.5 rushed (default: 0.5 ipad, 1.35 notebook)")
+    r.add_argument("--ruler", action="store_true", help="rule the straight lines of tables and diagrams")
     r.add_argument("--no-holes", action="store_true", help="no punch holes in the notebook photo (never on --page large)")
     r.add_argument("--seed", type=int)
 
@@ -2248,7 +2251,7 @@ def main(argv=None):
                       important=a.important, bullet=a.bullet, seed=a.seed,
                       mess=max(a.mess, 1.35) if photo else (a.mess if a.mess_set else 0.5),  # tablet: tidy writing
                       drift=1.3 if photo else 0.0,
-                      pen="ballpoint" if photo else "digital")
+                      pen="ballpoint" if photo else "digital", ruler=a.ruler)
         try:
             pages = rd.render(parse_blocks(text))
         except sketch.SketchError as e:
