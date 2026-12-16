@@ -1624,7 +1624,10 @@ class Renderer(diagrams.DiagramMixin):
                 def pre(base, x=x, num=num):
                     self.write_chars(num, x, base, xh, self.ink, 0)
 
-                self.paragraph(parse_inline(b["text"], st), x + xh * 2.1, xh, self.ink, first_prefix=pre)
+                gap = xh * 2.1
+                if self.rest:  # keep the text clear of a wide number such as 3) or 12.
+                    gap = max(gap, self.measure(num, xh) + xh * 0.8)
+                self.paragraph(parse_inline(b["text"], st), x + gap, xh, self.ink, first_prefix=pre)
             elif k == "arrow":
                 def pre(base, x=x):
                     self.arrow(x, base, self.ink, xh)
