@@ -464,7 +464,7 @@ class SketchMixin:
             while j < len(rows) and (used + hs[j] <= left or j == i):
                 used += hs[j]
                 j += 1
-            top = self.base - L * (0.4 if big else 0.55)
+            top = self.base - L * (0.8 if self.rest else 0.4 if big else 0.55)
             ys = [top]
             for h in hs[i:j]:
                 ys.append(ys[-1] + h * L)
@@ -477,6 +477,8 @@ class SketchMixin:
                 bx = box(r)
                 shift = (max(b.a for b in bx) - max(b.d for b in bx)) / 2 if bx and hs[i + q] >= 2 else xh * 0.55
                 yb = (ys[q] + ys[q + 1]) / 2 + shift
+                if self.rest:  # on the ruled line; tall maths moves down to a lower one
+                    yb = ys[q] + L * (0.8 + max(0, math.ceil((max([b.a for b in bx] or [0]) - L * 0.75) / L)))
                 head = header and i + q == 0
                 for c, cell in enumerate(r):
                     if cell:
@@ -643,7 +645,7 @@ class SketchMixin:
     # ---- plots
     def dia_plot(self, spec):
         _check(spec, ("x", "y", "xlabel", "ylabel", "xstep", "ystep", "xscale", "height", "curve",
-                      "line", "points", "mark", "circle", "aspect"))
+                      "line", "points", "mark", "circle", "aspect", "note"))
         names = []
 
         def read(key, fn):
@@ -735,7 +737,19 @@ class SketchMixin:
                     near = [f(np.array([a, ahead])) for _, f in fns]
                     up = any(abs(v[0] - b) <= (yr[1] - yr[0]) * 0.03 and v[1] > v[0] for v in near)
                     self.label(t, X(a) + 12 * self.unit, Y(b) + self.xh * (1.3 if up else -0.8), 0.7, "l", ink)
+            self.notes(spec, X, Y, xr, yr)
             self.legend(names, ty - 14 * self.unit)
+
+    def notes(self, spec, X, Y, xr, yr):
+        """note: (x,y) text - words written at a point of a graph."""
+        for v in spec.get("note", []):
+            ink, v = self.ink_of(v)
+            if ")" not in v:
+                raise SketchError(f"note needs a point and a text, like (2,5) text: {v}")
+            (a, b), t = _points(v[:v.index(")") + 1])[0], v[v.index(")") + 1:].strip()
+            if not (xr[0] <= a <= xr[1] and yr[0] <= b <= yr[1]):
+                raise SketchError(f"this note lies outside the graph: {v}")
+            self.label(t, X(a), Y(b), 0.65, "l", ink)
 
     @staticmethod
     def ticks(r, spec, key, target=5):
@@ -746,7 +760,7 @@ class SketchMixin:
         return [round(i * st, 10) + 0.0 for i in range(a, math.floor(r[1] / st + 1e-9) + 1)]
 
     def dia_bode(self, spec):
-        _check(spec, ("tf", "w", "height", "grid", "show", "corners"))
+        _check(spec, ("tf", "w", "height", "grid", "show", "corners", "slopes", "note", "parts"))
         if "tf" not in spec:
             raise SketchError("bode needs tf: for example tf: 100/((s+2)(s+10))")
         ink, tf = self.ink_of(spec["tf"][-1])
@@ -791,6 +805,18 @@ class SketchMixin:
         # a complex pair contributes 0 (left half plane) or +-360 at w = 0; a real one 0 or 180
         phase = np.zeros_like(w) + (-math.pi if lead < 0 else 0) + sum(ang(z) for z in zs) - sum(ang(p) for p in ps)
         phase = np.degrees(phase)
+        parts = []  # phase of each pole and zero on its own, when asked for
+        if _yes(spec, "parts"):
+            for rs, sg, nm in ((zs, 1, "zero"), (ps, -1, "pole")):
+                for r in rs:
+                    if abs(r) < tiny:
+                        parts.append((nm + " at 0", np.full_like(w, 90.0 * sg), 10.0 ** lo))
+                    elif abs(r.imag) < 1e-9 and r.real < 0:  # straight-line rule: a tenth to ten times the corner
+                        parts.append((f"{nm} {abs(r):.3g}", sg * 45 * np.clip(np.log10(w / abs(r)) + 1, 0, 2), abs(r)))
+                    elif r.imag >= 0:
+                        v = ang(r) + (ang(np.conj(r)) if r.imag > 1e-9 else 0)
+                        v = v - 2 * math.pi * round(float(v[0]) / (2 * math.pi))
+                        parts.append((f"{nm}{'s' if r.imag > 1e-9 else ''} {abs(r):.3g}", sg * np.degrees(v), abs(r)))
         show = spec.get("show", ["asymptote"])[-1].lower()
         if show not in ("asymptote", "actual", "both"):
             raise SketchError("show is asymptote, actual or both")
@@ -805,7 +831,8 @@ class SketchMixin:
         m1 = max(m1, m0 + step)
         m1 = max(m1, 0) if m1 >= -step else m1
         ps_ = 45 if np.ptp(phase) <= 280 else 90
-        f0, f1 = ps_ * math.floor(phase.min() / ps_ + 0.02), ps_ * math.ceil(phase.max() / ps_ - 0.02)
+        every = np.concatenate([phase] + [v for _, v, _ in parts])
+        f0, f1 = ps_ * math.floor(every.min() / ps_ + 0.02), ps_ * math.ceil(every.max() / ps_ - 0.02)
         if f1 - f0 < 2 * ps_:  # flat phase: leave air around the line
             f0, f1 = f0 - ps_, f1 + ps_
         if -ps_ <= f1 < 0:
@@ -838,8 +865,23 @@ class SketchMixin:
                     up = 2.2 if X(c) < last else 0.8  # crowded: one step higher
                     self.label(t, X(c) + 8 * self.unit, y - xh * up, 0.7)
                     last = X(c) + 8 + tw
+        if _yes(spec, "slopes"):  # under each piece, clear of the corner labels above
+            for a, b in zip(knots, knots[1:]):
+                va, vb = asym(np.array([a, b]))
+                sl = round(float((vb - va) / math.log10(b / a)))
+                mid = math.sqrt(a * b)
+                x, y = X(mid), Y(float(asym(np.array([mid]))[0]))
+                t = f"{sl:+d} dB/dec" if sl else "0 dB/dec"
+                if self.measure(self.parse_inline(t, {}), xh * 0.65) > (X(b) - X(a)) * 1.6:
+                    t = f"{sl:+d}" if sl else "0"
+                self.label(t, x + (0 if not sl else -8 if sl < 0 else 8) * self.unit, y + xh * 1.5, 0.65, "c" if not sl else "r" if sl < 0 else "l")
+        self.notes(spec, X, Y, xr, (m0, m1))
         ty, by = next(fr)
         X, Y = self.axes(ty, by, xr, (f0, f1), xt, list(range(f0, f1 + 1, ps_)), wl, "Phase (deg)", True, grid)
         self.curve([(X(a), Y(b)) for a, b in zip(w[::5], phase[::5])], ink)
+        for t, v, c in parts:
+            self.styled([(X(a), Y(b)) for a, b in zip(w[::5], v[::5])], ink, 1)
+            at = xr[1] / 20 if t.endswith("at 0") else min(max(c * 1.6, xr[0] * 1.3), xr[1] / 4)
+            self.label(t, X(at) + 6 * self.unit, Y(float(np.interp(at, w, v))) - xh * 0.5, 0.65)
         for _ in fr:
             pass

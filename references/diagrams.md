@@ -23,6 +23,7 @@ curve: sin(x) | sin x        formula in x; repeat for more curves
 line: (0,0) (4,12) (9,12)    straight pieces
 points: (2,6) (6,12)         crosses
 mark: (1,0.63) 63%           one labelled cross
+note: (3,10) braking          words at a point, no cross (only if asked)
 circle: (0,0) 2              centre, radius; makes both scales equal
 aspect: equal                equal scales without a circle
 ```
@@ -55,7 +56,7 @@ fill: hatch                              shade the slices (default: none)
 
 All take `tf:`, typed with `s`, numbers, `+ - * / ^` and brackets: `tf: 20(s+2)/((s+1)(s+10))`.
 
-- **bode:** straight-line magnitude with corners marked, then exact phase. `show: asymptote|actual|both` (keep the default unless asked), `w: 0.1 1000`, `corners: no`.
+- **bode:** straight-line magnitude with corners marked, then exact phase. `show: asymptote|actual|both` (keep the default unless asked), `w: 0.1 1000`, `corners: no`. Only if asked: `slopes: yes` writes the slope on each piece, `parts: yes` adds the phase of each pole and zero as dashed lines, `note: (x,y) text` writes on the magnitude plot.
 - **nyquist:** solid for positive frequencies, dashed for negative (`mirror: no` hides it), with -1 marked. With poles on the imaginary axis the curve is cut where it leaves the frame, and the closing arc at infinity is not drawn: say so in the text if it matters. `x:` and `y:` set the window.
 - **rootlocus:** for 1 + K G(s) = 0 with K from 0 to infinity. Poles x, zeros o, asymptotes dashed (`asymptotes: no`), crossings of the imaginary axis labelled. `x:` and `y:` set the window.
 

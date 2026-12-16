@@ -90,6 +90,7 @@ python scripts/handnotes.py render notes.md -o page.pdf --hand my-hand
 | `--ink` | blue, black, red, green, purple, pencil |
 | `--page` | a4, letter, large (taller, wider exercise-book sheet), ipad, ipad-landscape |
 | `--ruler` | straight lines of tables and diagrams along a ruler (default: freehand) |
+| `--on-lines` | letters rest on the ruled lines instead of drifting through them (`lines`, `college`, `seyes`) |
 | `--no-holes` | notebook photo without punch holes (`large` never has them) |
 | `--seed N` | the same page every time |
 

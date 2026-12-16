@@ -6,6 +6,10 @@ What changed in each version. Only the latest release is kept for download.
 - Hand-drawn tables (Markdown syntax) and diagrams: function plots, circles, polar, bar, histogram, pie, Bode, Nyquist, root locus, block diagrams, circuits and flowcharts (`scripts/sketch.py`, `scripts/diagrams.py`, syntax in `references/diagrams.md`).
 - Diagrams are freehand with ruled axes and no grid; `ruler: yes`, `grid: yes` and a colour per curve on request, `--ruler` for a whole document.
 - `--page large`: a taller, wider exercise-book sheet with a blank strip on top, same writing size as `a4`, no punch holes.
+- `--on-lines`: letters rest on the ruled lines; a fraction puts its top on one line and its bottom on the next.
+- `@header Name | ID`: a line above the first rule of page 1.
+- On request: `slopes: yes`, `parts: yes` and `note:` on Bode plots, `note:` on plots.
+- `"space"` in `hand.json` sets the gap between words of a learned handwriting.
 - `--no-holes`: notebook photo without punch holes.
 - `"skip": true` on a glyph in `hand.json` leaves that sample out.
 - iPad style: decimal points and full stops no longer vanish with a learned handwriting.
