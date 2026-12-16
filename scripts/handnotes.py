@@ -74,6 +74,7 @@ HIGHLIGHTS = {
 PAGES = {  # pixels at 150 dpi, physical width in mm
     "a4": ((1240, 1754), 210),
     "letter": ((1275, 1650), 216),
+    "large": ((1404, 2232), 237.8),  # tall exercise-book sheet: same writing size as a4, more paper
     "ipad": ((1536, 2048), 210),
     "ipad-landscape": ((2048, 1536), 280),
 }
@@ -562,7 +563,7 @@ def parse_blocks(src):
 
 # --------------------------------------------------------------------------- paper
 
-def make_paper(kind, size, line_h, first_base, margin_x, mm, rng):
+def make_paper(kind, size, line_h, first_base, margin_x, mm, rng, last=None):
     W, H = size
     bg = (255, 255, 255) if kind in ("grid", "dots", "blank", "lines") else (252, 251, 246)
     img = Image.new("RGB", size, bg)
@@ -603,7 +604,7 @@ def make_paper(kind, size, line_h, first_base, margin_x, mm, rng):
     elif kind in ("lines", "college"):
         col = (170, 196, 232)  # notebook blue
         y = first_base
-        while y < H - line_h * 0.3:
+        while y < (last or H - line_h * 0.3):
             d.line([(0, y), (W, y)], fill=col, width=2)
             y += line_h
         mx = margin_x - 0.45 * line_h  # red margin line, like a real lined notebook
@@ -1106,6 +1107,10 @@ class Renderer(sketch.SketchMixin):
         self.rng = random.Random(seed)
         (self.W, self.H), width_mm = PAGES[page]
         self.mm = self.W / width_mm
+        self.page_name = page
+        large = page == "large"
+        ref_w = PAGES["a4"][0][0] if large else self.W  # the width the writing is sized from
+        self.unit = ref_w / 1240
         self.paper_kind = paper
         if paper == "seyes":
             self.line_h = 8 * self.mm
@@ -1114,7 +1119,7 @@ class Renderer(sketch.SketchMixin):
             self.line_h = 7.1 * self.mm * SIZES[size] ** 0.5
             self.xh = 0.33 * self.line_h * SIZES[size] ** 0.5
         else:
-            self.line_h = 0.058 * self.W * SIZES[size]
+            self.line_h = 0.058 * ref_w * SIZES[size]
             self.xh = 0.30 * self.line_h
         if paper == "squared":
             self.line_h = 8.5 * self.mm * SIZES[size] ** 0.5
@@ -1122,6 +1127,11 @@ class Renderer(sketch.SketchMixin):
         self.margin_x = (32 if paper in ("seyes", "college", "squared", "lines") else 22) * self.mm
         self.right = self.W - 16 * self.mm
         self.first_base = (30 if paper in ("seyes", "college", "squared") else 24) * self.mm
+        self.bottom = self.H - 14 * self.mm  # lowest line that is written on
+        if large:  # measured on real sheets: blank strip on top, narrow margin, writing close to the edge
+            row = 12.2 * self.mm
+            self.margin_x, self.right = 2.2 * row, self.W - 0.6 * row
+            self.first_base, self.bottom = 3.3 * row, self.H - 2.2 * row
         if paper == "seyes":
             self.first_base = round(self.first_base / self.line_h) * self.line_h
         self.ink, self.accent, self.important = ink, accent, important
@@ -1136,18 +1146,19 @@ class Renderer(sketch.SketchMixin):
     # page / line bookkeeping
     def new_page(self):
         paper = make_paper(self.paper_kind, (self.W, self.H), self.line_h, self.first_base,
-                           self.margin_x, self.mm, self.rng)
+                           self.margin_x, self.mm, self.rng,
+                           self.bottom + 1 if self.page_name == "large" else None)
         self.page = Page(paper, INKS, self.pen)
         self.pages.append(self.page)
         self.base = self.first_base
 
     def next_line(self, n=1):
         self.base += self.line_h * n
-        if self.base > self.H - 14 * self.mm:
+        if self.base > self.bottom:
             self.new_page()
 
     def ensure_room(self, n=1):
-        if self.base + self.line_h * (n - 1) > self.H - 14 * self.mm:
+        if self.base + self.line_h * (n - 1) > self.bottom:
             self.new_page()
 
     # drawing primitives
@@ -1600,7 +1611,7 @@ class Renderer(sketch.SketchMixin):
         return [p.finish() for p in self.pages]
 
 
-def photoize(page, rng, mm):
+def photoize(page, rng, mm, punched=True):
     """Make a clean page look like a phone photo of a real notebook sheet."""
     W, H = page.size
     nr = np.random.default_rng(rng.randint(0, 1 << 30))
@@ -1635,6 +1646,8 @@ def photoize(page, rng, mm):
     holes = []
     for fy in (0.12, 0.5, 0.88):
         holes.append((9 * mm + rng.uniform(-2, 2), H * fy + rng.uniform(-8, 8)))
+    if not punched:
+        holes = []
     ss = 4  # draw the cut at 4x and shrink, for a clean anti-aliased edge
     hm = Image.new("L", (W, H), 0)
     for cx, cy in holes:
@@ -2189,6 +2202,7 @@ def main(argv=None):
     r.add_argument("--bullet", default="arrow", choices=["arrow", "dot", "dash"])
     r.add_argument("--size", default="medium", choices=list(SIZES))
     r.add_argument("--mess", type=float, default=None, help="0.5 neat ... 1.5 rushed (default: 0.5 ipad, 1.35 notebook)")
+    r.add_argument("--no-holes", action="store_true", help="no punch holes in the notebook photo (never on --page large)")
     r.add_argument("--seed", type=int)
 
     sg = sub.add_parser("segment", help="cut letters out of photos of notes already written; makes sheets to label")
@@ -2240,7 +2254,7 @@ def main(argv=None):
         except sketch.SketchError as e:
             sys.exit(f"diagram: {e}")
         if photo:
-            pages = [photoize(pg, rd.rng, rd.mm) for pg in pages]
+            pages = [photoize(pg, rd.rng, rd.mm, not a.no_holes and a.page != "large") for pg in pages]
         out = save_pages(pages, a.out)
         print(f"wrote {out} ({len(pages)} page{'s' if len(pages) > 1 else ''})")
     elif a.cmd == "segment":

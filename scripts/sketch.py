@@ -207,7 +207,7 @@ class SketchMixin:
 
     def free(self, pts, w=0.13, amp=2.6, ink=None):
         """One pen stroke along pts (page coordinates)."""
-        R, xh, u = self.rng, self.xh, self.W / 1240
+        R, xh, u = self.rng, self.xh, self.unit
         w, amp = w * xh, amp * u * min(1.4, max(0.3, self.mess / 1.35))
         d = [0.0]
         for p, q in zip(pts, pts[1:]):
@@ -267,7 +267,7 @@ class SketchMixin:
     # ---- tables
     def table(self, rows, header):
         R, L, xh = self.rng, self.line_h, self.xh
-        g = lambda sd: R.gauss(0, sd * self.W / 1240)
+        g = lambda sd: R.gauss(0, sd * self.unit)
         n = max(len(r) for r in rows)
         rows = [[self.parse_inline(c, {}) for c in r] + [[]] * (n - len(r)) for r in rows]
         k = 0.95
@@ -299,7 +299,7 @@ class SketchMixin:
         for r in rows:
             tall = max([b.a + b.d for b in box(r)] or [0]) + xh * 0.5
             hs.append(max(1.3 if big else 1, math.ceil(tall / L)))
-        limit = self.H - 14 * self.mm
+        limit = self.bottom
         i = 0
         while i < len(rows):
             left = int((limit - self.base) / L + 1e-6) + 1
@@ -316,7 +316,7 @@ class SketchMixin:
             ys = [top]
             for h in hs[i:j]:
                 ys.append(ys[-1] + h * L)
-            u = self.W / 1240
+            u = self.unit
             for y in ys:
                 self.free([(xs[0] + R.uniform(-9, 3) * u, y + g(2.5)), (xs[-1] + R.uniform(-4, 12) * u, y + g(3.5))], amp=3)
             for x in xs:
@@ -339,7 +339,7 @@ class SketchMixin:
     # ---- axes shared by plots and Bode plots
     def axes(self, ty, by, xr, yr, xt, yt, xlab, ylab, logx=False, grid=False, cross=False):
         """Draw axes; returns X, Y mapping values to page coordinates."""
-        R, xh, u = self.rng, self.xh, self.W / 1240
+        R, xh, u = self.rng, self.xh, self.unit
         g = lambda sd: R.gauss(0, sd * u)
         ytxt = [f"{v:g}" for v in yt]
         x0 = self.margin_x + max(self.measure(self.parse_inline(t, {}), xh * 0.8) for t in ytxt) + xh * 2.4
@@ -395,12 +395,12 @@ class SketchMixin:
             return
         cuts = [0, int(N * R.uniform(0.36, 0.44)), int(N * R.uniform(0.68, 0.76)), N] if N > 60 else [0, N]
         for a, b in zip(cuts, cuts[1:]):
-            dy = R.gauss(0, 1.2 * self.W / 1240)
+            dy = R.gauss(0, 1.2 * self.unit)
             self.free([(x, y + dy) for x, y in pts[max(0, a - 5):min(N, b + 3) + 1]], 0.16, 2.6, ink)
 
     def segments(self, pts, ink=None):
         """Straight pieces, one stroke each, not quite meeting at the corners."""
-        R, u = self.rng, self.W / 1240
+        R, u = self.rng, self.unit
         for i, (p, q) in enumerate(zip(pts, pts[1:])):
             l = math.dist(p, q) or 1
             ux, uy = (q[0] - p[0]) / l, (q[1] - p[1]) / l
@@ -410,7 +410,7 @@ class SketchMixin:
             self.free([(p[0] - ux * a + g(), p[1] - uy * a + g()), (q[0] + ux * b + g(), q[1] + uy * b + g())], 0.16, 2.8, ink)
 
     def cross(self, x, y, ink=None):
-        e = lambda: (6 + self.rng.uniform(-1, 3)) * self.W / 1240
+        e = lambda: (6 + self.rng.uniform(-1, 3)) * self.unit
         self.free([(x - e(), y - e()), (x + e(), y + e())], 0.12, 0.6, ink)
         self.free([(x - e(), y + e()), (x + e(), y - e())], 0.12, 0.6, ink)
 
@@ -418,7 +418,7 @@ class SketchMixin:
         """Reserve stacked plots (heights in lines); yields (top, bottom) in pixels.
         Squeezes a little to keep them on the current page, else moves to the next one."""
         L = self.line_h
-        limit = self.H - 14 * self.mm
+        limit = self.bottom
         extra = 2.0  # label above, numbers below
         room = lambda: (limit - self.base) / L + 1
         total = lambda hs: sum(hs) + extra * len(hs)
@@ -511,7 +511,7 @@ class SketchMixin:
                     ahead = min(xr[1], a * 1.1 if logx else a + (xr[1] - xr[0]) * 0.05)
                     near = [f(np.array([a, ahead])) for f in fns]
                     up = any(abs(v[0] - b) <= (yr[1] - yr[0]) * 0.03 and v[1] > v[0] for v in near)
-                    self.label(t, X(a) + 12 * self.W / 1240, Y(b) + self.xh * (1.3 if up else -0.8), 0.7)
+                    self.label(t, X(a) + 12 * self.unit, Y(b) + self.xh * (1.3 if up else -0.8), 0.7)
 
     def bode(self, spec):
         _check(spec, ("tf", "w", "height", "grid", "show", "corners"))
@@ -597,13 +597,13 @@ class SketchMixin:
                 t = rf"$\omega$={c:.3g}"
                 tw = self.measure(self.parse_inline(t, {}), xh * 0.7)
                 i = corners.index(c)
-                near = i + 1 < len(corners) and X(corners[i + 1]) - X(c) < tw + 14 * self.W / 1240
+                near = i + 1 < len(corners) and X(corners[i + 1]) - X(c) < tw + 14 * self.unit
                 if near and X(c) - tw - 8 > last and X(c) - tw > X(xr[0]):  # label on the left, clear of the next one
-                    self.label(t, X(c) - 8 * self.W / 1240, y - xh * 0.8, 0.7, "r")
+                    self.label(t, X(c) - 8 * self.unit, y - xh * 0.8, 0.7, "r")
                     last = X(c)
                 else:
                     up = 2.2 if X(c) < last else 0.8  # crowded: one step higher
-                    self.label(t, X(c) + 8 * self.W / 1240, y - xh * up, 0.7)
+                    self.label(t, X(c) + 8 * self.unit, y - xh * up, 0.7)
                     last = X(c) + 8 + tw
         ty, by = next(fr)
         X, Y = self.axes(ty, by, xr, (f0, f1), xt, list(range(f0, f1 + 1, ps_)), wl, "Phase (deg)", True, grid)

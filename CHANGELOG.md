@@ -4,6 +4,8 @@ What changed in each version. Only the latest release is kept for download.
 
 ## Unreleased
 - Freehand tables (Markdown syntax), `plot` and `bode` blocks, in `scripts/sketch.py`. No grid unless the block says `grid: yes`.
+- `--page large`: a taller, wider exercise-book sheet with a blank strip on top, same writing size as `a4`, no punch holes.
+- `--no-holes`: notebook photo without punch holes.
 - `"skip": true` on a glyph in `hand.json` leaves that sample out.
 - iPad style: decimal points and full stops no longer vanish with a learned handwriting.
 

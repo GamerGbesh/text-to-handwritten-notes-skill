@@ -104,7 +104,8 @@ That gives the default: a notebook photo, squared paper, blue ink, default handw
 | `--hand` | **default**, or a folder made by `build-hand` or `learn` |
 | `--font` | use a handwriting font instead: caveat, kalam, patrick, gochi, indie, playpen |
 | `--ink` | **blue** (notebook) or **black** (ipad), red, green, purple, pencil |
-| `--page` | **a4**, letter, ipad, ipad-landscape |
+| `--page` | **a4**, letter, large (taller and wider exercise-book sheet, same writing size), ipad, ipad-landscape |
+| `--no-holes` | notebook photo without punch holes (`large` never has them) |
 | `--seed N` | the same page every time; change N for another take |
 
 Use `-o notes.png` to get images (`notes-1.png`, `notes-2.png`, and so on) instead of a PDF.

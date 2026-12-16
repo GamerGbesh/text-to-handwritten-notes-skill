@@ -80,7 +80,8 @@ python scripts/handnotes.py render notes.md -o page.pdf --hand my-hand
 | `--hand` | default, a folder from `build-hand`, or none |
 | `--font` | caveat, kalam, patrick, gochi, indie, playpen (instead of a handwriting) |
 | `--ink` | blue, black, red, green, purple, pencil |
-| `--page` | a4, letter, ipad, ipad-landscape |
+| `--page` | a4, letter, large (taller, wider exercise-book sheet), ipad, ipad-landscape |
+| `--no-holes` | notebook photo without punch holes (`large` never has them) |
 | `--seed N` | the same page every time |
 
 The page format (markup, maths) is described in [SKILL.md](SKILL.md).
