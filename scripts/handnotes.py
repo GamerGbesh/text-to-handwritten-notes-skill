@@ -1132,9 +1132,9 @@ class Renderer(diagrams.DiagramMixin):
         self.right = self.W - 16 * self.mm
         self.first_base = (30 if paper in ("seyes", "college", "squared") else 24) * self.mm
         self.bottom = self.H - 14 * self.mm  # lowest line that is written on
-        if large:  # measured on real sheets: blank strip on top, narrow margin, writing close to the edge
+        if large:  # measured on real sheets: blank strip on top, narrow margin
             row = 12.2 * self.mm
-            self.margin_x, self.right = 2.2 * row, self.W - 0.6 * row
+            self.margin_x, self.right = 2.2 * row, self.W - 1.0 * row
             self.first_base, self.bottom = 3.3 * row, self.H - 2.2 * row
         if paper == "seyes":
             self.first_base = round(self.first_base / self.line_h) * self.line_h
